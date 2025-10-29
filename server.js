@@ -1,23 +1,36 @@
-import express from "express";
-import router from "./src/routes/urlRoute.js";
+import express from 'express';
+import path from 'path';
+import { connectDatabase } from './src/config/db.js';
+import urlRoutes from './src/routes/urlRoute.js';
 
 const app = express();
-const PORT = 4000;
+const PORT = 3000;
 
-app.set("view engine", "ejs");
+// Setup
+app.set('view engine', 'ejs');
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-
-// Route 1: Homepage - Show the form
+// Routes
 app.get('/', (req, res) => {
-    res.render('index', { shortUrl: null, error: null });
+    res.render('index', {
+        error: null,
+        shortUrl: null
+    });
 });
 
-// Route 2: Shorten URL - Process the form
-app.use('/',router)
+app.use('/', urlRoutes);
 
+// Start server
+const startServer = async () => {
+    try {
+        await connectDatabase();
+        app.listen(PORT, () => {
+            console.log(`Server running at http://localhost:${PORT}`);
+        });
+    } catch (error) {
+        console.error('Failed to start:', error);
+    }
+};
 
-app.listen(PORT, () => {
-    console.log(`Server is running at http://localhost:${PORT}`);
-});
+startServer();

@@ -1,66 +1,38 @@
-import express from "express";
+import express from 'express';
+import { createShortUrl, getOriginalUrl } from '../Controller/urlController.js';
 
-import { generateCode, loadUrls, saveUrls } from "../utils/helper.js";
 const router = express.Router();
 
+// Create short URL
+router.post('/shorten', async (req, res) => {
+    const { longUrl } = req.body;
+    const result = await createShortUrl(longUrl);
 
-router.post("/shorten",(req,res)=>{
-
-  const { longUrl } = req.body;
-
-    if (!longUrl) {
-        return res.render('index', { shortUrl: null, error: 'Please enter a URL' });
+    if (result.success) {
+        const shortUrl = `${result.data.shortCode}`;
+        res.render('index', {
+            error: null,
+            shortUrl: shortUrl
+        });
+    } else {
+        res.render('index', {
+            error: result.error,
+            shortUrl: null
+        });
     }
-
-    // Load existing URLs
-    const urls = loadUrls();
-
-    // Generate unique code
-    let code;
-    do {
-        code = generateCode();
-    } while (urls.find(url => url.code === code));
-
-    // Create new URL object
-    const newUrl = {
-        code: code,
-        url: longUrl,
-        createdAt: new Date().toISOString()
-    };
-
-    // Add to array and save
-    urls.push(newUrl);
-    saveUrls(urls);
-
-    // Show result - FIXED PORT
-    const shortUrl = `${code}`;
-    res.render('index', { shortUrl: shortUrl, error: null });
-
-
 });
 
 
-router.get("/:code",(req,res)=>{
+// Redirect to original URL
+router.get('/:shortCode', async (req, res) => {
+    const { shortCode } = req.params;
+    const result = await getOriginalUrl(shortCode);
 
-    const { code } = req.params;
-    const urls = loadUrls();
-
-    // Find the URL
-    const urlObj = urls.find(url => url.code === code);
-
-    if (urlObj) {
-        // Redirect to original URL
-        res.redirect(urlObj.url);
+    if (result.success) {
+        res.redirect(result.data.originalUrl);
     } else {
-        // Code not found
-        res.status(404).send('Short URL not found');
+        res.status(404).send('URL not found');
     }
-
-
-})
-
-
-
-
+});
 
 export default router;
